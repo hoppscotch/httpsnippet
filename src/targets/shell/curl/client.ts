@@ -166,17 +166,13 @@ export const curl: Client<CurlOptions> = {
         let builtPayload = false;
         // If we're dealing with a JSON variant, and our payload is JSON let's make it look a little nicer.
         if (isMimeTypeJSON(postData.mimeType)) {
-          // If our postData is less than 20 characters, let's keep it all on one line so as to not make the snippet overly lengthy.
           const couldBeJSON = postData.text.length > 2;
-          if (couldBeJSON && prettifyJson) {
+          // Check if the string contains large integers (16+ digits) that would lose precision in JS.
+          const hasLargeInt = /\b\d{16,}\b/.test(postData.text);
+          if (couldBeJSON && prettifyJson && !hasLargeInt) {
             try {
               const jsonPayload = JSON.parse(postData.text);
-
-              // If the JSON object has a single quote we should prepare it inside of a HEREDOC because the single quote in something like `string's` can't be escaped when used with `--data`.
-              //
-              // Basically this boils down to `--data @- <<EOF...EOF` vs `--data '...'`.
               builtPayload = true;
-
               const payload = JSON.stringify(jsonPayload, undefined, indent as string);
               if (postData.text.indexOf("'") > 0) {
                 push(`${flag} @- <<EOF\n${payload}\nEOF`);
