@@ -5,6 +5,7 @@ import https from '../../../fixtures/requests/https.json';
 import nested from '../../../fixtures/requests/nested.json';
 import { runCustomFixtures } from '../../../fixtures/runCustomFixtures';
 import { Request } from '../../../httpsnippet';
+import { curl } from './client';
 
 runCustomFixtures({
   targetId: 'shell',
@@ -163,4 +164,26 @@ runCustomFixtures({
       expected: 'accept-encoding-compressed.sh',
     },
   ],
+});
+
+describe('curl client - snowflake precision', () => {
+  it('should preserve 64-bit Snowflake IDs without rounding precision', () => {
+    const result = curl.convert(
+      {
+        method: 'POST',
+        url: 'http://mockbin.com/har',
+        httpVersion: 'HTTP/1.1',
+        headersObj: { 'content-type': 'application/json' },
+        allHeaders: { 'content-type': 'application/json' },
+        postData: {
+          mimeType: 'application/json',
+          text: '{"consIds":[154284075601887489,160768022762487810]}',
+        },
+      } as any,
+      { prettifyJson: true },
+    );
+
+    expect(result).toContain('154284075601887489');
+    expect(result).toContain('160768022762487810');
+  });
 });
