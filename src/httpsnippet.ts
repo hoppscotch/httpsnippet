@@ -45,11 +45,22 @@ type PostDataBase = PostDataCommon & {
 const HOPP_ENVIRONMENT_REGEX = /(<<[a-zA-Z0-9-_]+>>)/g;
 
 /**
+ * Same pattern without the `g` flag. A global regex carries `lastIndex` between
+ * `test()` calls, so reusing one would make the check alternate between true and
+ * false for the same input.
+ */
+const HOPP_ENVIRONMENT_TEST_REGEX = /(<<[a-zA-Z0-9-_]+>>)/;
+
+/** Matches a percent-encoded environment variable, e.g. `%3C%3Ctoken%3E%3E`. */
+const ENCODED_ENV_VARIABLE_REGEX = /%3C%3C([a-zA-Z0-9-_]+)%3E%3E/gi;
+
+/**
  *
  * @param str The string to test for environment variables.
  * @returns A boolean indicating whether the string contains environment variables.
  */
-const isContainsEnvVariables = (str: string) => HOPP_ENVIRONMENT_REGEX.test(str);
+const isContainsEnvVariables = (str: string) =>
+  HOPP_ENVIRONMENT_TEST_REGEX.test(str);
 
 export type HarRequest = Omit<NpmHarRequest, 'postData'> & { postData: PostDataBase };
 
@@ -338,7 +349,7 @@ export class HTTPSnippet {
     // such as API keys, secrets, etc.
     // if the URL does not contain environment variables, decode it normally
     const decodedFullUrl = isContainsEnvVariables(decodedURL)
-      ? decodeURIComponent(fullUrl)
+      ? fullUrl.replace(ENCODED_ENV_VARIABLE_REGEX, '<<$1>>')
       : fullUrl;
 
     return {
