@@ -246,4 +246,22 @@ describe('hTTPSnippet', () => {
       expect(curl).toContain('--url http://mockbin.com/har');
     });
   });
+
+  it('keeps the rest of the query encoded when the request has environment variables', () => {
+    const request = {
+      method: 'GET',
+      url: 'http://mockbin.com/har',
+      queryString: [
+        { name: 'q', value: 'salt&pepper=1' },
+        { name: 'key', value: '<<mysecret>>' },
+      ],
+    } as Request
+
+    const first = new HTTPSnippet(request).convert('shell', 'curl') as string
+    const second = new HTTPSnippet(request).convert('shell', 'curl') as string
+
+    expect(first).toContain('q=salt%26pepper%3D1')
+    expect(first).toContain('key=<<mysecret>>')
+    expect(second).toEqual(first)
+  })
 });
